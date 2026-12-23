@@ -1,4 +1,4 @@
-# Cais da Cegonha (Stork Quay)
+# Portas da Cegonha (Stork Doors)
 
 A small harbour town on an invented bit of the Algarve, playable in a phone browser. No account, no feed, no typing between players.
 
@@ -10,7 +10,7 @@ A small harbour town on an invented bit of the Algarve, playable in a phone brow
 
 Moving it into a repository that already has a website? Put the files in their own folder and open that folder's address.
 
-## Static Row\n\nFinish the big snowman and take his hand. In the neon city, five circuit puzzles switch the districts back on. Progress is shared.\n\n## The magic starfish\n\nWhile the boat is unfinished, a starfish wanders the quay beside it. Chase it for about ten seconds, until it tires, and it offers to finish the boat in one go.\n\n## The winter fayre
+## Static Row\n\nFinish the big snowman and take his hand. In the neon city, five circuit puzzles switch the districts back on. Progress is shared.\n\n## Homes and shops\n\nYou have a cottage at the fayre (far-left red door) and a sky flat in Static Row (the HOME tower). Photo wall and records are in both. Every Static Row door opens.\n\n## The magic starfish\n\nWhile the boat is unfinished, a starfish wanders the quay beside it. Chase it for about ten seconds, until it tires, and it offers to finish the boat in one go.\n\n## The winter fayre
 
 Sail there once the boat is finished. Four buildings open: the Woolpack, bakery, post office and toy shop. A parade comes down the lane every three minutes (or ring the bell), and three lantern jobs change each day.
 

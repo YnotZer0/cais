@@ -194,8 +194,8 @@ const VILLAGE = (() => {
   const COTT = [{ x: 66, d: 0, who: 'the Hartleys', say: ['We’re icing a cake. Mostly the dog is.', 'Come to see the lights? Ours only half work.', 'Grandad’s asleep in a paper hat.'] }, { x: 614, d: 2, who: 'Miss Lark', say: ['I’m practising the descant. Sorry about the noise.', 'The squirrels have had my bird seed again.', 'If you see my other mitten, it’s the green one.'] }, { x: 974, d: 0, who: 'the Okafors', say: ['We’re doing a jigsaw with one piece missing.', 'Watch the step, it’s ice.', 'The baby likes the reindeer. Only the reindeer.'] }, { x: 1086, d: 1, who: 'old Barnaby', say: ['I keep bees. They’re asleep. Lucky them.', 'Parade goes past my window. Best seat in the village.', 'Holly on the door keeps out draughts. It doesn’t.'] }];
   const HINT = ['the far-left cottage with the red door', 'the cottage with the purple door, past the Woolpack', 'the red door beyond the bakery', 'the blue door at the far right end'];
   function parcel(env) {
-    const s = st(env); if (s.parcel !== null) return env.say('Pettifer', `You’ve still got one. It’s for ${HINT[s.parcel]}.`);
-    s.parcel = (env.day + (s.sent || 0)) % 4; env.save(); env.say('Pettifer', `It rattles, and I haven’t asked why. Take it to ${HINT[s.parcel]}.`, [['I’ll take it']]);
+    const s = st(env); if (s.parcel === 0) s.parcel = 1; if (s.parcel !== null) return env.say('Pettifer', `You’ve still got one. It’s for ${HINT[s.parcel]}.`);
+    s.parcel = 1 + (env.day + (s.sent || 0)) % 3; env.save(); env.say('Pettifer', `It rattles, and I haven’t asked why. Take it to ${HINT[s.parcel]}.`, [['I’ll take it']]);
   }
   function knock(env, i) {
     const c = COTT[i], s = st(env);
@@ -287,8 +287,8 @@ const VILLAGE = (() => {
   /* ---------- outdoors: spots, stepping, drawing ---------- */
   function spots(env, me) {
     const s = [
-      { id: 'd:f_inn', x: 467, y: 308, l: 'Go into the Woolpack' }, { id: 'd:f_bake', x: 832, y: 308, l: 'Go into the bakery' }, { id: 'd:f_post', x: 202, y: 308, l: 'Go into the post office' }, { id: 'd:f_toy', x: 764, y: 308, l: 'Go into the toy shop' }, { id: 'records', x: 342, y: 308, l: 'Call in at Groove and Son' },
-      ...COTT.map((c, i) => ({ id: 'knock:' + i, x: c.x, y: 308, l: 'Knock at the door' })),
+      { id: 'd:f_inn', x: 467, y: 308, l: 'Go into the Woolpack' }, { id: 'd:f_bake', x: 832, y: 308, l: 'Go into the bakery' }, { id: 'd:f_post', x: 202, y: 308, l: 'Go into the post office' }, { id: 'd:f_toy', x: 764, y: 308, l: 'Go into the toy shop' }, { id: 'd:f_rec', x: 342, y: 308, l: 'Go into Groove and Son' },
+      { id: 'd:h_fayre', x: 66, y: 308, l: 'Go into your cottage' }, ...COTT.map((c, i) => ({ id: 'knock:' + i, x: c.x, y: 308, l: 'Knock at the door' })).slice(1),
       { id: 'bell', x: 530, y: 372, l: 'Ring the parade bell' }, { id: 'rocket', x: 90, y: 462, l: 'Light a rocket' }, { id: 'wreath', x: TAB.x, y: TAB.y + 12, l: 'Make a holly wreath' },
       ...HOLLY.map((h, i) => ({ id: 'holly:' + i, x: h.x, y: h.y + 8, l: 'Cut a sprig of holly', far: 22 })),
       ...[[164, 462], [960, 398]].map(([x, y]) => ({ id: 'nut', x, y, l: 'Leave a nut for the squirrels', far: 28 }))
@@ -307,6 +307,7 @@ const VILLAGE = (() => {
     else if (id === 'nut') leaveNut(me, env);
   }
   let lastBeat = -1, lastSpin = -1, air = null;
+  function music(env) { const rec = chosen(env); if (!rec) return; const i = performance.now() / 1000 / rec.beat | 0; if (i !== lastSpin) { lastSpin = i; playNote(env, rec, i, .05); } }
   function step(dt, me, env) {
     squirrels(dt, me, env); settle(env);
     const rec = chosen(env); air = null;
@@ -334,5 +335,5 @@ const VILLAGE = (() => {
   const boardText = env => { const el = paradeAt(env); return `<p><b>Parade</b><br>${el >= 0 ? 'On its way down the lane now.' : `In about ${nextIn(env)} minute${nextIn(env) > 1 ? 's' : ''}, or ring the bell by the lane.`}</p>${SNOW.board(env)}${jobList(env)}`; };
   const emit = env => { const s = st(env); return [s.pd, s.fw[0], s.fw[1], fresh(env).day, s.bits, ...s.tune, ...SNOW.emit(env)]; };
   const read = a => Array.isArray(a) && a.length === 17 && a.every(Number.isFinite) && Number.isInteger(a[13]) && a[13] >= 0 && a[13] < 128 && a[14] >= 0 && a[14] < 1e6 && a[15] >= 0 && a[15] < 1e6 && a[2] >= 0 && a[2] < 6 && Number.isInteger(a[2]) ? a : null;
-  return { air: () => air, figs, spots, use, step, draw, sky, lights, rooms, enter, decorate, boardText, emit, read, wreathArt, DOORAT, NAME, todays, paradeAt, done };
+  return { air: () => air, figs, spots, use, step, draw, sky, lights, rooms, enter, decorate, boardText, emit, read, wreathArt, DOORAT, NAME, records, music, todays, paradeAt, done };
 })();

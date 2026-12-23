@@ -58,7 +58,7 @@ const CITY = (() => {
   }
   const BL_ = 298;
   const DEF = [
-    { x: 6, w: 86, h: 168, col: '#2a2352', seed: 1, neon: NEON[3], sign: 'LIFT', roof: 1 },
+    { x: 6, w: 86, h: 168, col: '#2a2352', seed: 1, neon: NEON[3], sign: 'HOME', roof: 1 },
     { x: 98, w: 130, h: 206, col: '#1f2a55', seed: 2, neon: NEON[0], sign: 'NOODLES', vert: 'EAT', door: 56, roof: 0 },
     { x: 234, w: 96, h: 150, col: '#33204f', seed: 3, neon: NEON[2], sign: 'RE:NEW', roof: 2 },
     { x: 336, w: 140, h: 188, col: '#222b4e', seed: 4, neon: NEON[1], sign: 'DEAD WAX', door: 60, vert: 'VINYL', neon2: NEON[4], roof: 0 },
@@ -314,7 +314,7 @@ const CITY = (() => {
     };
   }
   function decorate(g, id) {
-    if (!id.startsWith('c_')) return; const t = performance.now(), col = id === 'c_noodle' ? '#ff4fd8' : id === 'c_wax' ? '#3df2ff' : '#b8ff4a';
+    if (!['c_noodle', 'c_wax', 'c_lab'].includes(id)) return; const t = performance.now(), col = id === 'c_noodle' ? '#ff4fd8' : id === 'c_wax' ? '#3df2ff' : '#b8ff4a';
     for (let x = 4; x < 188; x += 2) R(g, x, 6 + Math.round(Math.sin(x / 30)), 2, 2, (x / 2 - t / 90 | 0) % 14 < 9 ? col : sh(col, .4));
     const sign = id === 'c_noodle' ? 'HOT NOODLES' : id === 'c_wax' ? 'DEAD WAX' : 'PATCHWORK'; R(g, 96 - sign.length * 4 - 4, 11, sign.length * 8 + 7, 14, '#0a0818'); text(g, sign, 96 - sign.length * 4, 13, (t / 700 | 0) % 9 ? col : '#ffffff', 2);
     if (id === 'c_noodle') { g.drawImage(ROBOT.Ohm, 40 - 9, 76 - 30 + (t / 500 | 0) % 2); for (let i = 0; i < 9; i++) R(g, 126 + Math.sin(t / 300 + i) * 4 | 0, 74 - (t / 40 + i * 7) % 24 | 0, 2, 2, '#ffffff55'); }
@@ -354,19 +354,45 @@ const CITY = (() => {
   }
 
   /* ---------- moving things and music ---------- */
-  let beat = -1;
+  let beat = -1, ball = null, throws = 0;
+  // a ball or a stick, both made of light; Bolt doesn't mind which
+  function throwBall(me, env) {
+    if (ball || ride) return;
+    const [vx, vy] = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[me.d] || [1, 0]; let x = me.x, y = me.y;
+    for (let n = 8; n <= 130; n += 8) { const nx = me.x + vx * n, ny = me.y + vy * n * .8; if (free(nx, ny)) { x = nx; y = ny; } }
+    if (Math.hypot(x - me.x, y - me.y) < 40) for (let n = 8; n <= 130; n += 8) { const nx = me.x - vx * n, ny = me.y - vy * n * .8; if (free(nx, ny)) { x = nx; y = ny; } }
+    ball = { x0: me.x, y0: me.y - 20, x1: x, y1: y, x: me.x, y: me.y - 20, z: 0, t: performance.now(), st: 0, stick: throws++ % 2 };
+    if (Math.hypot(dog.x - me.x, dog.y - me.y) > 160) { dog.x = me.x - 40; dog.y = me.y; }
+    env.note(520, .1, .05, 0, 'triangle'); env.note(780, .14, .05, .08, 'triangle');
+  }
   function step(dt, me, env) {
     const k = dt / 16.7, now = performance.now();
     drive(dt, me, env);
     for (const q of npcs) if (q.way) { const p = q.way[q.i], dx = p[0] - q.x; q.m = 0; if (Math.abs(dx) < 3) q.i = (q.i + 1) % q.way.length; else if (Math.hypot(me.x - q.x, me.y - q.y) > 26) { q.x += Math.sign(dx) * q.v * k; q.m = 1; q.d = dx < 0 ? 'l' : 'r'; } }
     // Bolt trots about, or after you
     let tx = dog.tx, ty = dog.ty;
-    if (dog.follow > now) { tx = me.x - 22; ty = me.y + 3; } else if ((dog.wait -= dt) < 0) { dog.wait = 2000 + Math.random() * 3000; dog.tx = 300 + Math.random() * 300; dog.ty = 400 + Math.random() * 56; }
-    const dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy); dog.m = d > 4; if (dog.m) { const v = Math.min(d, (dog.follow > now ? 1.7 : .7) * k); dog.x += dx / d * v; dog.y += dy / d * v; dog.f = dx > 0; }
+    if (ball) {
+      const q = clamp_((now - ball.t) / 800, 0, 1); ball.x = ball.x0 + (ball.x1 - ball.x0) * q; ball.y = ball.y0 + (ball.y1 - ball.y0) * q; ball.z = Math.sin(q * Math.PI) * 46;
+      if (ball.st === 0 && q === 1) ball.st = 1;
+      if (now - ball.t > 250) { if (ball.st === 2) { tx = me.x; ty = me.y + 3; } else { tx = ball.x1; ty = ball.y1; } }
+      const near_ = Math.hypot(tx - dog.x, ty - dog.y);
+      if (ball.st === 1 && near_ < 6) { ball.st = 2; env.note(880, .08, .05, 0, 'square'); }
+      else if (ball.st === 2 && near_ < 18) { ball = null; const s = st(env); s.fetch = (s.fetch || 0) + 1; env.save(); dog.follow = now + 30000; env.note(660, .08, .06, 0, 'square'); env.note(990, .1, .06, .1, 'square'); env.toast(s.fetch === 1 ? 'Bolt brings it back and beeps. Again?' : `${s.fetch} fetches. His tail is overheating.`); }
+    } else if (dog.follow > now) { tx = me.x - 22; ty = me.y + 3; } else if ((dog.wait -= dt) < 0) { dog.wait = 2000 + Math.random() * 3000; dog.tx = 300 + Math.random() * 300; dog.ty = 400 + Math.random() * 56; }
+    const dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy); dog.m = d > 4; if (dog.m) { const v = Math.min(d, (ball ? 3.2 : dog.follow > now ? 1.7 : .7) * k); dog.x += dx / d * v; dog.y += dy / d * v; dog.f = dx > 0; }
     const last = trail[trail.length - 1]; if (!last || Math.hypot(me.x - last[0], me.y - last[1]) > 4) { trail.push([me.x, me.y]); if (trail.length > 9) trail.shift(); }
     for (const p of passing) { const stop = Math.abs(me.y - 364) < 24 && (p.v > 0 ? me.x - p.x > 0 && me.x - p.x < 60 : p.x - me.x > 0 && p.x - me.x < 60); if (!stop) p.x += p.v * k; if (p.x > W + 300) p.x = -300; if (p.x < -300) p.x = W + 300; }
+    music(env);
+  }
+  function music(env) {
+    const now = performance.now(), s0 = st(env);
+    if (s0.track === 3) { // a loop from the Commons: your own, or a friend's newer one
+      const all_ = [s0.beat, ...env.others.map(p => p[11])].filter(b => b && b[0]).sort((x, y) => y[0] - x[0])[0], i = now / 210 | 0;
+      if (all_ && i !== beat) { beat = i; for (let r = 0; r < 4; r++) if (all_[1] >>> (r * 8 + i % 8) & 1) SHOPS.hit(env, r, i % 8); }
+      if (all_) return;
+    }
     // the street's own music
-    const s = st(env), tr = TRACKS[s.track >= 0 ? s.track : 0], quiet = s.track < 0, i = now / 1000 / tr[1] | 0;
+    const s = s0, pickd = s.track >= 0 && s.track < 3, tr = TRACKS[pickd ? s.track : 0], quiet = !pickd, i = now / 1000 / tr[1] | 0;
     if (i !== beat) { beat = i; const bar = (i / 8 | 0) % 4, root = tr[2][bar], n = tr[3][i % 8], v = quiet ? .016 : .045, lv = level(env);
       if (quiet ? lv > 0 && i % 2 === 0 : true) env.note(freq(root + 24 + n), tr[1] * 1.6, v * (.5 + lv * .12), 0, 'triangle');
       if (i % 8 === 0) { env.note(freq(root), tr[1] * 8, v * 1.3, 0, 'sine'); env.note(freq(root + 7), tr[1] * 8, v * .6, 0, 'sine'); env.note(freq(root + 16), tr[1] * 7, v * .25, 0, 'sawtooth'); }
@@ -374,6 +400,13 @@ const CITY = (() => {
   }
 
   /* ---------- drawing ---------- */
+  const GLOW_ = [null, '#3df2ff', '#ff4fd8', '#b8ff4a', '#ffb13b', '#ffffff'];
+  const validWear = w => Array.isArray(w) && w.length === 2 && w.every(v => Number.isInteger(v) && v >= 0 && v < 6);
+  function wear(g, x, y, d, w) {
+    if (!validWear(w)) return; x = Math.round(x); y = Math.round(y);
+    if (w[0] && d !== 'u') { const k = GLOW_[w[0]]; R(g, d === 'l' ? x - 5 : d === 'r' ? x : x - 4, y - 23, d === 'd' || !d ? 8 : 5, 2, k); R(g, d === 'r' ? x + 3 : x - 3, y - 23, 2, 1, '#ffffff'); }
+    if (w[1]) { const k = GLOW_[w[1]]; R(g, x - 6, y - 2, 4, 2, k); R(g, x + 2, y - 2, 4, 2, k); g.globalAlpha = .35; R(g, x - 9, y, 18, 2, k); g.globalAlpha = 1; }
+  }
   const HOLO = [
     [163, 92, '#ff4fd8', (g, t) => { for (let y = 0; y < 9; y++) R(g, 6 + y, 17 + y, 24 - y * 2, 1, '#fff'); R(g, 6, 15, 24, 2, '#fff'); for (let i = 0; i < 3; i++) for (let y = 0; y < 9; y++) R(g, 12 + i * 6 + Math.sin(t / 200 + y / 2 + i) * 2 | 0, 4 + y, 2, 1, '#fff'); }],
     [406, 104, '#3df2ff', (g, t) => { for (let y = -13; y <= 13; y++) { const s = Math.sqrt(169 - y * y) | 0; if (y % 3) R(g, 18 - s, 15 + y, s * 2, 1, '#fff'); } g.clearRect(15, 12, 6, 6); const a = t / 300; R(g, 18 + Math.cos(a) * 9 - 2 | 0, 15 + Math.sin(a) * 9 - 2 | 0, 4, 4, '#fff'); }],
@@ -428,6 +461,8 @@ const CITY = (() => {
     for (let i = 0; i < 110; i++) { const x = (hs(i, 61) * 1200 - cam.x * .05) % vw, y = hs(i, 62) * 190 - cy; if ((t / 600 + i | 0) % 6) R(g, x < 0 ? x + vw : x | 0, y | 0, 1, 1, '#c8c0ff'); }
     // ringed planet
     { const mx = 250 - cam.x * .08 | 0, my = 62 - cy; for (let j = -17; j <= 17; j++) { const s = Math.sqrt(289 - j * j) | 0; R(g, mx - s, my + j, s * 2, 1, j % 7 === 0 ? '#ffb1d8' : '#ff8ac0'); } for (let i = -28; i <= 28; i++) R(g, mx + i, my + i * .22 | 0, 2, 1, Math.abs(i) < 17 && i < 0 ? '#ff8ac0' : '#ffe0f4'); }
+    // somebody's constellation, from Orbit
+    { const v = [st(env).cons, ...env.others.map(p => p[10])].filter(SHOPS.validCons).sort((a, b) => b[0] - a[0])[0]; if (v) { const ox = clamp_(330 - cam.x * .25, 2, vw - 128) | 0, oy = 34 - cy; g.save(); SHOPS.constellation(g, v, ox, oy); g.restore(); text(g, SHOPS.consName(v), ox + 12, oy + 66, '#8feaff'); } }
     // aurora
     if (a4) for (let x = 0; x < vw; x += 2) { const q = (x + cam.x * .1) / 46, y = 40 + Math.sin(q + t / 1900) * 18 + Math.sin(q * 2.3 - t / 1300) * 9 - cy; g.globalAlpha = .2 * a4; R(g, x, y | 0, 2, 26, '#3dffb0'); g.globalAlpha = .12 * a4; R(g, x, y - 12 | 0, 2, 14, '#a981ff'); }
     g.globalAlpha = 1;
@@ -480,13 +515,15 @@ const CITY = (() => {
     npcs.forEach(q => add(q.y, () => { g.fillStyle = '#00000055'; g.fillRect(q.x - 7 | 0, q.y - 2 | 0, 14, 3); if (ROBOT[q.n]) g.drawImage(ROBOT[q.n], q.x - 9 | 0, q.y - 30 + (q.m ? (t / 130 | 0) % 2 : 0) | 0); else { const f = figs[q.n][q.d || 'd'][0]; g.drawImage(f, q.x - 10 | 0, q.y - f.height | 0); } }));
     add(dog.y, () => { g.save(); g.translate(dog.x | 0, dog.y | 0); if (!dog.f) g.scale(-1, 1); g.drawImage(DOG_[dog.m ? (t / 110 | 0) % 2 : 0], -12, -18); g.restore(); });
     // your companion, and your friends'
+    add(me.y + .02, () => { if (!ride) wear(g, me.x, me.y, me.d, st(env).wear); });
     const pets = []; if (valid3(st(env).pet)) pets.push([st(env).pet, trail[0] || [me.x - 20, me.y]]);
-    people(g, add, q => { const a = q.p.cc?.[8]; if (valid3(a)) pets.push([a, [q.x - 18, q.y + 2]]); });
+    people(g, add, q => { const a = q.p.cc?.[8]; if (valid3(a)) pets.push([a, [q.x - 18, q.y + 2]]); add(q.y + .02, () => wear(g, q.x, q.y, q.p.d, q.p.cc?.[9])); });
+    if (ball) { const bx = ball.st === 2 ? dog.x + (dog.f ? 10 : -10) : ball.x, by = ball.st === 2 ? dog.y - 9 : ball.y - ball.z; add(ball.st === 2 ? dog.y + .1 : ball.y, () => { if (ball) { if (ball.stick) { R(g, bx - 7, by - 1, 14, 3, '#3df2ff'); R(g, bx - 7, by, 14, 1, '#ffffff'); R(g, bx + 2, by - 4, 3, 3, '#3df2ff'); } else { R(g, bx - 3, by - 2, 6, 4, '#ff4fd8'); R(g, bx - 2, by - 3, 4, 6, '#ff4fd8'); R(g, bx - 1, by - 2, 2, 2, '#ffffff'); } } }); }
     if (!ride) pets.forEach(([a, [x, y]]) => add(y - .1, () => { const float = a[2] === 0 ? 5 + Math.sin(t / 300) * 2 : a[2] === 1 ? Math.abs(Math.sin(t / 220)) * 5 : 0; g.fillStyle = '#00000055'; g.fillRect(x - 6 | 0, y - 2 | 0, 12, 2); g.drawImage(petArt(a), x - 10 | 0, y - 21 - float | 0); }));
     // pods
-    const podAt = (x, y, dir, k) => add(y, () => { g.save(); g.translate(x | 0, y | 0); if (dir < 0) g.scale(-1, 1); g.drawImage(PODS[k], -31, -28); g.restore(); });
+    const podAt = (x, y, dir, k, own) => add(y, () => { g.save(); g.translate(x | 0, y | 0); if (dir < 0) g.scale(-1, 1); g.drawImage(own || PODS[k], -31, -28); g.restore(); });
     passing.forEach((p, i) => podAt(p.x, i ? 362 : ROAD, Math.sign(p.v), p.k));
-    if (ride) podAt(ride.x, ROAD + 2, ride.dir || 1, 0);
+    if (ride) podAt(ride.x, ROAD + 2, ride.dir || 1, 0, SHOPS.myPod(env));
     E.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     g.setTransform(1, 0, 0, 1, 0, 0);
     X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.imageSmoothingEnabled = false; X.drawImage(WC, -(cam.x - cx) * P, -(cam.y - cy) * P, vw * P, vh * P);
@@ -527,11 +564,11 @@ const CITY = (() => {
   }
 
   /* ---------- sharing: [bits, artAt, mood, thing, colour, seed, paintAt, paint, pet] ---------- */
-  const emit = env => { const s = st(env), a = validArt(s.art) ? s.art : [0, 0, 0, 0]; return [s.bits, validArt(s.art) ? s.artAt || 0 : 0, ...a, s.paintAt || 0, validPaint(s.paint) ? s.paint : '', valid3(s.pet) ? s.pet : null]; };
-  const read = a => Array.isArray(a) && a.length === 9 && Number.isInteger(a[0]) && a[0] >= 0 && a[0] < 32 && a.slice(1, 7).every(Number.isFinite) && (a[7] === '' || validPaint(a[7])) && (a[8] === null || valid3(a[8])) ? a : null;
+  const emit = env => { const s = st(env), a = validArt(s.art) ? s.art : [0, 0, 0, 0]; return [s.bits, validArt(s.art) ? s.artAt || 0 : 0, ...a, s.paintAt || 0, validPaint(s.paint) ? s.paint : '', valid3(s.pet) ? s.pet : null, validWear(s.wear) ? s.wear : null, SHOPS.validCons(s.cons) ? s.cons : null, s.beat || null]; };
+  const read = a => Array.isArray(a) && a.length === 12 && Number.isInteger(a[0]) && a[0] >= 0 && a[0] < 32 && a.slice(1, 7).every(Number.isFinite) && (a[7] === '' || validPaint(a[7])) && (a[8] === null || valid3(a[8])) && (a[9] === null || validWear(a[9])) && (a[10] === null || SHOPS.validCons(a[10])) && (a[11] === null || (Array.isArray(a[11]) && a[11].length === 2 && a[11].every(Number.isFinite))) ? a : null;
   const test = {
     power: env => { const n = nextNode(env); if (n !== undefined) fixed(env, n, false); },
     dark: env => { const s = st(env); s.bits = 0; s.fixed = 0; env.save(); env.pub(); }
   };
-  return { W, figs, FACES, free, spots, use, step, render, rooms, decorate, emit, read, test, DOORAT, NAME, level, state: st, make, solved, reset: () => { ride = null; show = null; watching = 0; trail.length = 0; beat = -1; }, riding: () => !!ride };
+  return { W, figs, music, records, sort, pod, wear, throwBall, ball: () => !!ball, FACES, free, spots, use, step, render, rooms, decorate, emit, read, test, DOORAT, NAME, level, state: st, make, solved, reset: () => { ride = null; show = null; watching = 0; ball = null; trail.length = 0; beat = -1; }, riding: () => !!ride };
 })();
