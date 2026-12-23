@@ -59,16 +59,16 @@ const FAYRE = (() => {
     ];
     B.forEach(([x, b]) => { th.push({ img: b.c, em: b.em, x, y: BL, bld: 1 }); b.L.forEach(l => glow(x + l[0], BL - b.h + l[1], l[2], l[3])); });
     const lamp = pole('#2f3a3a', '#ffe9a0'); [120, 378, 556, 800, 1028].forEach(x => { add(lamp, x, 344, { thin: 1 }); glow(x, 292, 84); });
-    add(boardArt('#6b4a30', '#f0f4fb', '#c98b4a'), 204, 338, { solid: 1 });
+    add(boardArt('#6b4a30', '#f0f4fb', '#c98b4a'), 262, 338, { solid: 1 });
     const coco = stall(['#d23a2e', '#fff6df'], g => { for (let i = 0; i < 4; i++) { R(g, 11 + i * 12, 34, 7, 7, '#8a5a34'); R(g, 12 + i * 12, 34, 3, 2, '#b98455'); R(g, 13 + i * 12, 41, 3, 4, '#6b4532'); } }, 'COCONUTS'),
       orn = stall(['#2f7a68', '#fff6df'], g => { [['#d23a2e', 10], ['#f2b33a', 20], ['#3a5f9c', 30], ['#a85c9c', 40], ['#8ae6d6', 49]].forEach(([k, x]) => { R(g, x + 2, 26, 1, 8, '#6b4532'); R(g, x, 34, 6, 6, k); R(g, x + 1, 35, 2, 2, '#ffffff'); }); }, 'BAUBLES'),
       nut = stall(['#f2b33a', '#7a2f3c'], g => { R(g, 16, 31, 30, 10, '#33303f'); R(g, 14, 30, 34, 2, '#55516a'); for (let i = 0; i < 9; i++) R(g, 19 + i * 3, 32 + i % 2, 2, 2, '#d98a3a'); }, 'CHESTNUTS');
-    [[coco, 292], [orn, 440], [nut, 588]].forEach(([s, x]) => { add(s, x, 412, { solid: 1 }); glow(x, 390, 66, 1); });
+    [[coco, 292], [orn, 440], [nut, 588]].forEach(([s, x]) => { add(s, x, 452, { solid: 1 }); glow(x, 430, 66, 1); });
     const xm = xmas(); th.push(at(xm.c, TREE.x, TREE.y, { em: xm.e, solid: 1, bld: 1 })); glow(TREE.x, 376, 92);
     [[64, 184], [250, 236], [492, 214], [712, 196], [910, 210]].forEach(([x, w]) => { const q = bunting(w, 14); th.push({ img: q.c, em: q.em, x, y: BL + .5, up: 112, air: 1, bld: 1 }); });
     const snowTree = i => tree(i * 9 + 2, ['#ffffff', '#e4edf8', '#8fa88a', '#4f6b58'], 18, 22, 14);
     [[28, 420], [164, 452], [846, 456], [960, 388], [1124, 440], [1096, 352]].forEach(([x, y], i) => add(snowTree(i), x, y, { solid: 1 }));
-    const be = bench('#a87848', '#3a4040'); [[370, 452], [640, 458]].forEach(([x, y]) => add(be, x, y, { thin: 1 }));
+    const be = bench('#a87848', '#3a4040'); [[370, 466], [676, 466]].forEach(([x, y]) => add(be, x, y, { thin: 1 }));
     add(mk(30, 40, g => { const ball = (cx, cy, r) => { for (let y = -r; y <= r; y++) { const q = Math.sqrt(r * r - y * y) | 0; R(g, cx - q, cy + y, q * 2, 1, y > r * .5 ? '#cfd8e8' : '#ffffff'); } }; ball(15, 29, 10); ball(15, 14, 7); R(g, 8, 6, 14, 2, '#2a2430'); R(g, 11, 1, 8, 6, '#2a2430'); R(g, 9, 19, 12, 3, '#c0392b'); R(g, 12, 12, 2, 2, '#2a2430'); R(g, 17, 12, 2, 2, '#2a2430'); R(g, 15, 15, 5, 2, '#f0913a'); R(g, 15, 27, 2, 2, '#2a2430'); R(g, 15, 32, 2, 2, '#2a2430'); }), 524, 462, { solid: 1 });
     // the goose pen, at the far end of the green
     const rail = mk(78, 22, g => { for (let x = 2; x < 76; x += 12) { R(g, x, 3, 4, 18, '#8a5d40'); R(g, x, 2, 4, 3, '#f6f9fe'); } R(g, 2, 8, 74, 3, '#a87848'); R(g, 2, 15, 74, 3, '#a87848'); });
@@ -99,7 +99,7 @@ const FAYRE = (() => {
     Priya: TW({ s: '#b97a52', t: '#3a5f9c', long: 1, lh: 1, hat: 'bob', hc: '#d23a2e', scarf: '#fff1d2' }),
     Alf: TW({ s: '#f0c09a', h: '#a8552c', t: '#b5762f', hat: 'bob', hc: '#2f7a68', scarf: '#d23a2e' })
   };
-  const npcs = [{ n: 'Joan', x: 1004, y: 420, d: 'r' }, { n: 'Tom', x: 338, y: 410, d: 'd' }, { n: 'Priya', x: 640, y: 410, d: 'd' }, { n: 'Alf', x: 200, y: 392, d: 'r', way: [[180, 392], [900, 392]], i: 1, v: .4 }];
+  const npcs = [{ n: 'Joan', x: 1004, y: 420, d: 'r' }, { n: 'Tom', x: 338, y: 450, d: 'd' }, { n: 'Priya', x: 638, y: 450, d: 'd' }, { n: 'Alf', x: 200, y: 392, d: 'r', way: [[180, 392], [900, 392]], i: 1, v: .4 }];
   const LINES = {
     Joan: ['Mrs Pym has gone walking again. She hides somewhere new every day. Approach politely.', 'Forty winters I’ve run this fayre. Nobody has ever won the big marrow. It’s wood.', 'Hang something on the tree. It looks thin if it’s only mine.'],
     Tom: ['They’re glued on, the coconuts. Don’t tell anyone I said.', 'Throw from the shoulder. Or close your eyes. Works about the same.', 'Built this stall out of an old door. You can still see the letterbox.'],
@@ -166,13 +166,13 @@ const FAYRE = (() => {
 
   /* ---------- the board, which changes with the day ---------- */
   const TODAY = ['Brass band practising by the Woolpack. Three tunes, one of them finished.', 'Lantern walk tonight. Bring a jam jar.', 'Marrow judging. The marrow remains wooden.', 'Carol singers wanted. Any voice. Truly any.', 'Snowman competition. No entry fee, no winner, lots of carrots.', 'Mulled apple at the bakery while the pan lasts.', 'Story hour by the big tree. Today: the goose who ran the post office.'];
-  const board = env => env.modal(`<h2>Fayre notice board</h2><p><b>Today</b><br>${TODAY[env.day % TODAY.length]}</p><p><b>Missing goose</b><br>${st(env).goose === env.day ? 'Found. Thank you, whoever you are.' : `Mrs Pym, white, furious. Last seen ${HIDES[env.day % HIDES.length][1]}.`}</p><div class="btns"><button data-x>Close</button></div>`);
+  const board = env => env.modal(`<h2>Fayre notice board</h2>${env.village()}<p><b>Today</b><br>${TODAY[env.day % TODAY.length]}</p><p><b>Missing goose</b><br>${st(env).goose === env.day ? 'Found. Thank you, whoever you are.' : `Mrs Pym, white, furious. Last seen ${HIDES[env.day % HIDES.length][1]}.`}</p><div class="btns"><button data-x>Close</button></div>`);
 
   /* ---------- what you can do here ---------- */
   function spots(env) {
     placeGoose(env);
-    const s = [{ id: 'home', x: 89, y: 532, l: 'Sail home to the harbour', far: 30 }, { id: 'coconut', x: 292, y: 424, l: 'Try the coconut shy' }, { id: 'bauble', x: 440, y: 424, l: 'Paint a bauble' }, { id: 'nuts', x: 588, y: 424, l: 'Roast chestnuts' }, { id: 'tree', x: 712, y: 436, l: 'Look at the big tree' }, { id: 'board', x: 204, y: 348, l: 'Read the notice board' },
-      { id: 'sit', x: 370, y: 456, l: 'Sit for a bit' }, { id: 'sit', x: 640, y: 462, l: 'Sit for a bit' }, ...npcs.map(n => ({ id: 'talk:' + n.n, x: n.x, y: n.y + 4, l: 'Talk to ' + n.n, far: 24 }))];
+    const s = [{ id: 'home', x: 89, y: 532, l: 'Sail home to the harbour', far: 30 }, { id: 'coconut', x: 292, y: 462, l: 'Try the coconut shy' }, { id: 'bauble', x: 440, y: 462, l: 'Paint a bauble' }, { id: 'nuts', x: 588, y: 462, l: 'Roast chestnuts' }, { id: 'tree', x: 712, y: 436, l: 'Look at the big tree' }, { id: 'board', x: 262, y: 348, l: 'Read the notice board' },
+      { id: 'sit', x: 370, y: 470, l: 'Sit for a bit' }, { id: 'sit', x: 676, y: 470, l: 'Sit for a bit' }, ...npcs.map(n => ({ id: 'talk:' + n.n, x: n.x, y: n.y + 4, l: 'Talk to ' + n.n, far: 24 }))];
     if (!goose.follow && !goose.atPen) s.push({ id: 'goose', x: goose.x, y: goose.y + 4, l: 'Say hello to the goose, politely', far: 22 });
     return s;
   }
