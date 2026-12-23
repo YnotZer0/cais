@@ -115,7 +115,7 @@ const VILLAGE = (() => {
       if (nut && nut.sq === s) { s.tx = nut.x; s.ty = nut.y; }
       const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
       if (d < 2) {
-        if (nut && nut.sq === s) { s.m = 'eat'; s.wait = 3500; st(env).fed++; done(env, 'squirrel'); env.toast('It takes the nut, and keeps one eye on you.'); continue; }
+        if (nut && nut.sq === s) { s.m = 'eat'; s.wait = 3500; st(env).fed++; done(env, 'squirrel'); SNOW.twig(env); env.toast('It takes the nut, and keeps one eye on you.'); continue; }
         if (s.m === 'flee') { s.m = 'climb'; continue; }
         if ((s.wait -= dt) < 0) { s.wait = 600 + Math.random() * 1800; if (Math.random() < .25) { s.m = 'flee'; s.tx = hx; s.ty = hy + 3; } else { s.tx = hx + (Math.random() - .5) * 90; s.ty = Math.min(466, hy + (Math.random() - .3) * 34); } }
       } else { const v = (s.m === 'flee' ? 2.2 : nut && nut.sq === s ? .8 : 1.1) * k, m = Math.min(v, d); s.x += dx / d * m; s.y += dy / d * m; s.f = dx > 0 ? 1 : 0; }
@@ -151,7 +151,7 @@ const VILLAGE = (() => {
       requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
-    env.$('th').onclick = () => { if (over) return darts(env); const v = Math.round(p); if (x === null) return darts(env, shots, v); const r = Math.hypot(x - 32, v - 32), pts = r <= 5 ? 50 : r <= 11 ? 25 : r <= 18 ? 15 : r <= 24 ? 10 : r <= 30 ? 5 : 0, next = [...shots, [x, v, pts]]; if (next.length === 3 && next.reduce((a, s) => a + s[2], 0) >= 60) done(env, 'darts'); darts(env, next); };
+    env.$('th').onclick = () => { if (over) return darts(env); const v = Math.round(p); if (x === null) return darts(env, shots, v); const r = Math.hypot(x - 32, v - 32), pts = r <= 5 ? 50 : r <= 11 ? 25 : r <= 18 ? 15 : r <= 24 ? 10 : r <= 30 ? 5 : 0, next = [...shots, [x, v, pts]]; if (next.length === 3) { const sum = next.reduce((a, s) => a + s[2], 0); if (sum >= 60) done(env, 'darts'); SNOW.game(env, sum); } darts(env, next); };
   }
   const LINES3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const win = b => LINES3.map(l => b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]] ? b[l[0]] : 0).find(Boolean);
@@ -199,7 +199,7 @@ const VILLAGE = (() => {
   }
   function knock(env, i) {
     const c = COTT[i], s = st(env);
-    if (s.parcel === i) { s.parcel = null; s.sent = (s.sent || 0) + 1; env.save(); done(env, 'parcel'); return env.say(c.who, 'For us? It rattles! You’d better have a sweet for your trouble.', [['Happy to help']]); }
+    if (s.parcel === i) { s.parcel = null; s.sent = (s.sent || 0) + 1; env.save(); done(env, 'parcel'); SNOW.earn(env, 3); return env.say(c.who, 'For us? It rattles! You’d better have a sweet for your trouble.', [['Happy to help']]); }
     env.say(c.who, pick(c.say, env.day + i), [['Merry fayre']]);
   }
   function sorting(env, n = 0, right = 0, seq) {
@@ -215,11 +215,11 @@ const VILLAGE = (() => {
   const validTune = a => Array.isArray(a) && a.length === 8 && a.every(v => Number.isInteger(v) && v >= -1 && v < 5);
   const playTune = (env, t) => t.forEach((v, i) => { if (v >= 0) { env.note(freq(NOTES[v]), .8, .07, i * .32, 'sine'); env.note(freq(NOTES[v] + 12), .5, .025, i * .32, 'triangle'); } });
   function musicbox(env, tune) {
-    const s = st(env); tune ||= [...s.tune]; const friend = env.others.map(p => p.slice(5)).find(validTune);
+    const s = st(env); tune ||= [...s.tune]; const friend = env.others.map(p => p.slice(5, 13)).find(validTune);
     card(env, 'Music box', `<p>Tap to place the pins. One per column, tap again to lift it.</p><div style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px">${[4, 3, 2, 1, 0].map(n => tune.map((v, i) => `<button data-m="${i},${n}" aria-label="Beat ${i + 1}, note ${n + 1}" aria-pressed="${v === n}" style="min-height:38px;padding:0;border:0;border-radius:6px;background:${v === n ? '#c98f2a' : '#132a5e1f'}"></button>`).join('')).join('')}</div>`, `<button id="mp">Wind it up</button><button class="b" id="ms">Keep this tune</button>${friend ? '<button class="b" id="mf">Hear your friend’s</button>' : ''}<button class="b" data-x>Close the lid</button>`);
     all(env, '[data-m]').forEach(b => b.onclick = () => { const [i, n] = b.dataset.m.split(',').map(Number); tune[i] = tune[i] === n ? -1 : n; playTune(env, [tune[i]]); musicbox(env, tune); });
     env.$('mp').onclick = () => playTune(env, tune); if (friend) env.$('mf').onclick = () => playTune(env, friend);
-    env.$('ms').onclick = () => { s.tune = [...tune]; env.save(); env.pub(); env.close(); done(env, 'music'); env.toast('It will play when you come into the shop.'); };
+    env.$('ms').onclick = () => { s.tune = [...tune]; env.save(); env.pub(); env.close(); done(env, 'music'); SNOW.earn(env, 4); env.toast('It will play when you come into the shop.'); };
   }
   const TCOL = ['#d23a2e', '#3a5f9c', '#2f7a68', '#f2b33a', '#a85c9c'], BODY = ['Train', 'Boat', 'Duck on wheels', 'Rocket'], WHEEL = ['Black wheels', 'Brass wheels', 'Red wheels'];
   const TY = {};
@@ -331,8 +331,8 @@ const VILLAGE = (() => {
     const b = bits(env); for (let i = 0; i < 3; i++) add(424.3, () => { const x = 712 - 18 + i * 18, y = 424 - 24, on = b >> i & 1; R(g, x - 3, y - 4, 7, 9, on ? '#ffd873' : '#4a4456'); R(g, x - 2, y - 6, 5, 2, '#2a2430'); if (on) R(g, x - 1, y - 2, 3, 4, '#fff6df'); });
   }
   const lights = env => { const b = bits(env), L = [0, 1, 2].filter(i => b >> i & 1).map(i => [694 + i * 18, 400, 26, 1]), el = paradeAt(env); if (el >= 0) { const head = 1180 - el / 1000 * PSPD; [0, 130, 236, 320, 400].forEach(o => L.push([head + o, 345, 52, 1])); } return L; };
-  const boardText = env => { const el = paradeAt(env); return `<p><b>Parade</b><br>${el >= 0 ? 'On its way down the lane now.' : `In about ${nextIn(env)} minute${nextIn(env) > 1 ? 's' : ''}, or ring the bell by the lane.`}</p>${jobList(env)}`; };
-  const emit = env => { const s = st(env); return [s.pd, s.fw[0], s.fw[1], fresh(env).day, s.bits, ...s.tune]; };
-  const read = a => Array.isArray(a) && a.length === 13 && a.every(Number.isFinite) && a[2] >= 0 && a[2] < 6 && Number.isInteger(a[2]) ? a : null;
+  const boardText = env => { const el = paradeAt(env); return `<p><b>Parade</b><br>${el >= 0 ? 'On its way down the lane now.' : `In about ${nextIn(env)} minute${nextIn(env) > 1 ? 's' : ''}, or ring the bell by the lane.`}</p>${SNOW.board(env)}${jobList(env)}`; };
+  const emit = env => { const s = st(env); return [s.pd, s.fw[0], s.fw[1], fresh(env).day, s.bits, ...s.tune, ...SNOW.emit(env)]; };
+  const read = a => Array.isArray(a) && a.length === 17 && a.every(Number.isFinite) && Number.isInteger(a[13]) && a[13] >= 0 && a[13] < 128 && a[14] >= 0 && a[14] < 1e6 && a[15] >= 0 && a[15] < 1e6 && a[2] >= 0 && a[2] < 6 && Number.isInteger(a[2]) ? a : null;
   return { air: () => air, figs, spots, use, step, draw, sky, lights, rooms, enter, decorate, boardText, emit, read, wreathArt, DOORAT, NAME, todays, paradeAt, done };
 })();

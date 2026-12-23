@@ -159,6 +159,7 @@ const FAYRE = (() => {
   }
   function chestnuts(env, n = 0) {
     const pan = k => mk(70, 30, g => { R(g, 6, 14, 46, 8, '#33303f'); R(g, 4, 12, 50, 3, '#55516a'); R(g, 52, 13, 16, 3, '#8a5d40'); for (let i = 0; i < 9; i++) { const x = 9 + i * 5, up = k && hs(i, k) > .6 ? 5 : 0, open = i < k * 2; R(g, x, 9 - up, 4, 4, '#8a4a22'); R(g, x + 1, 8 - up, 2, 1, '#8a4a22'); if (open) R(g, x + 1, 9 - up, 2, 3, '#f7d98a'); } for (let i = 0; i < 12; i++) R(g, 12 + i * 3, 24 + i % 2, 2, 4 - i % 3, i % 2 ? '#ff9a3c' : '#ffd36a'); });
+    if (n === 4 && env.coals) env.coals();
     const say = ['Cold pan, hot coals. Give it a shake.', 'They skitter about. Something hisses.', 'Smells like a proper winter.', 'Pop! That one meant it.', 'Skins split. They’re ready.'];
     env.modal(`<h2>Roast some chestnuts</h2><div style="text-align:center">${img(pan(n), 4, 'A pan of chestnuts')}</div><p role="status">${say[n]}</p><div class="btns">${n < 4 ? '<button id="sk">Shake the pan</button>' : '<button id="eat">Eat one</button>'}<button class="b" data-x>Leave them with Priya</button></div>`);
     if (env.$('sk')) env.$('sk').onclick = () => chestnuts(env, n + 1); if (env.$('eat')) env.$('eat').onclick = () => { env.close(); env.say('You', 'Too hot, then perfect, then gone.'); };
