@@ -21,13 +21,16 @@ Moving it into a repository that already has a website? Put the files in their o
 ## For a parent or guardian
 
 - A family link holds four people at most, and each gets their own house. Nobody can come in unless the owner answers the door. There is no search, lobby or list of players.
-- Players choose a name from a fixed list and speak in eight set phrases. There is no text box, voice or camera.
+- Players choose a name from a fixed list and speak in eight set phrases. There is no message box, voice or camera.
 - A photo is turned into a picture 22 dots by 22 on the phone. The photo itself is not sent or kept. A friend can be sent only the dots.
 - Progress, drawings and polaroids are saved in that phone's browser. Clearing browser data deletes them. Polaroids are pictures of the game, never of the room, and are not sent to anyone.
 - Players can build a small home page on the old computer, but only from set titles, messages and stickers.
 - Players' phones connect directly, so each can technically see the other's internet address. Public relay and connection-lookup servers help them find each other; the game data itself is encrypted between the phones.
 - The game asks Open-Meteo for the weather in Faro. It never asks for the player's location.
-- Links to Wikipedia open the ordinary website.
+- Links to Wikipedia open the ordinary website. Songs open as a search in Spotify, YouTube or Apple Music, outside the game and under those services' own rules.
+- In the pottery, players make pots from shapes, set colours and set names, with no typing or drawing. A pot put on the community shelf is shared with the family link; each person can have three there and there are twelve places.
+- The boat on the slip is built together over several days, with one delivery a day shown on the notice board. When she's launched she sails to Fayre Lane, a winter village. Nothing expires if nobody plays.
+- Players can hand each other a Spotify playlist link. Nothing else can be pasted, and the playlist page may show its owner's Spotify profile name.
 - Gaspar the gull tries harmless versions of common persuasion tricks. Asking "what did the gull try today?" is a good way in to a real conversation.
 - In Portugal, Linha Internet Segura is 800 21 90 90, free and confidential, working days 8:00 to 23:00.
 
