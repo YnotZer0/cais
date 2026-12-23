@@ -36,10 +36,12 @@ const VILLAGE = (() => {
   ].map(([n, beat, s]) => { const at = []; for (const w of s.split(' ')) { const len = 1 + (w.length - 2); at.push([parseInt(w), len]); for (let i = 1; i < len; i++) at.push(null); } return { n, beat, at }; });
   const freq = m => 440 * 2 ** ((m - 69) / 12);
   const playNote = (env, c, i, v) => { const n = c.at[i % c.at.length]; if (!n) return; env.note(freq(n[0]), c.beat * n[1] * 1.3, v, 0, 'triangle'); env.note(freq(n[0] + 12), c.beat * n[1], v * .35, 0, 'sine'); if (i % 4 === 0) env.note(freq(n[0] - 24), c.beat * 3, v * .7, 0, 'sine'); };
-  let juke = null;
+  const chosen = env => CAROLS[st(env).rec] || null;
   function records(env) {
-    card(env, 'Groove and Son', `<p>The son lets you pick one for the window speaker.</p><div class="btns">${CAROLS.map((c, i) => `<button class="b" data-c="${i}">${c.n}</button>`).join('')}</div>`, '<button data-x>Done</button>');
-    all(env, '[data-c]').forEach(b => b.onclick = () => { juke = { c: CAROLS[+b.dataset.c], t: performance.now(), last: -1, left: CAROLS[+b.dataset.c].at.length }; env.close(); env.toast('It crackles, then it plays.'); });
+    const s = st(env);
+    card(env, 'Groove and Son', `<p>${chosen(env) ? `Playing now: <b>${chosen(env).n}</b>.` : 'Pick a record for the window speaker. The band will play it too.'}</p><div class="btns">${CAROLS.map((c, i) => `<button class="b" data-c="${i}" aria-pressed="${s.rec === i}">${c.n}</button>`).join('')}</div>`, `${chosen(env) ? '<button class="b" id="rs">Stop the music</button>' : ''}<button data-x>Done</button>`);
+    all(env, '[data-c]').forEach(b => b.onclick = () => { s.rec = +b.dataset.c; lastBeat = lastSpin = -1; env.save(); env.close(); env.toast(`Now playing: ${CAROLS[s.rec].n}.`); });
+    if (env.$('rs')) env.$('rs').onclick = () => { s.rec = null; env.save(); env.close(); env.toast('The needle lifts.'); };
   }
 
   /* ---------- parade ---------- */
@@ -304,14 +306,15 @@ const VILLAGE = (() => {
     else if (id.startsWith('holly:')) { const s = st(env), k = env.day + ':' + id; if (cut[k]) return env.toast('Leave the rest of this one for the birds.'); cut[k] = 1; s.holly = Math.min(9, s.holly + 1); env.save(); env.toast(`A sprig with berries. You have ${s.holly}.`); }
     else if (id === 'nut') leaveNut(me, env);
   }
-  let lastBeat = -1;
+  let lastBeat = -1, lastSpin = -1, air = null;
   function step(dt, me, env) {
     squirrels(dt, me, env); settle(env);
-    if (juke) { const i = (performance.now() - juke.t) / 1000 / juke.c.beat | 0; if (i !== juke.last) { juke.last = i; if (paradeAt(env) < 0) playNote(env, juke.c, i, .05); } if (i >= juke.left - 1) juke = null; }
+    const rec = chosen(env); air = null;
+    if (rec && paradeAt(env) < 0) { const i = performance.now() / 1000 / rec.beat | 0; air = rec.n; if (i !== lastSpin) { lastSpin = i; playNote(env, rec, i, .05); } }
     const el = paradeAt(env);
     if (el >= 0) {
-      const head = 1180 - el / 1000 * PSPD, sx = head + 236, c = CAROLS[(Math.floor((Date.now() - el) / 1000) % 3 + 3) % 3], i = el / 1000 / c.beat | 0, near = Math.max(.25, 1 - Math.abs(me.x - sx) / 700);
-      if (i !== lastBeat) { lastBeat = i; playNote(env, c, i, .075 * near); if (i % 2 === 0) env.note(90, .12, .09 * near, 0, 'sine'); if (i % 4 === 2) env.note(2600, .12, .012 * near, 0, 'square'); }
+      const head = 1180 - el / 1000 * PSPD, sx = head + 236, c = rec || CAROLS[Math.floor((Date.now() - el) / EVERY) % 3], i = el / 1000 / c.beat | 0, near = Math.max(.25, 1 - Math.abs(me.x - sx) / 700);
+      air = c.n; if (i !== lastBeat) { lastBeat = i; playNote(env, c, i, .075 * near); if (i % 2 === 0) env.note(90, .12, .09 * near, 0, 'sine'); if (i % 4 === 2) env.note(2600, .12, .012 * near, 0, 'square'); }
       if (performance.now() - lastThrow > 1500 && sx > 30 && sx < 1100) { lastThrow = performance.now(); sweets.push({ x: sx + (Math.random() - .5) * 40, y: 384 + Math.random() * 24, t: lastThrow, c: SC_[Math.random() * 4 | 0] }); }
     }
     const now = performance.now(); sweets = sweets.filter(s => { if (now - s.t > 14000) return false; if (now - s.t > 500 && Math.hypot(me.x - s.x, me.y - s.y) < 13) { const v = fresh(env); v.sweets++; v.caught = (v.caught || 0) + 1; env.note(988, .12, .06, 0, 'sine'); env.toast(`Caught one. ${v.caught} today.`); if (v.caught >= 5) done(env, 'sweets'); env.save(); return false; } return true; });
@@ -331,5 +334,5 @@ const VILLAGE = (() => {
   const boardText = env => { const el = paradeAt(env); return `<p><b>Parade</b><br>${el >= 0 ? 'On its way down the lane now.' : `In about ${nextIn(env)} minute${nextIn(env) > 1 ? 's' : ''}, or ring the bell by the lane.`}</p>${jobList(env)}`; };
   const emit = env => { const s = st(env); return [s.pd, s.fw[0], s.fw[1], fresh(env).day, s.bits, ...s.tune]; };
   const read = a => Array.isArray(a) && a.length === 13 && a.every(Number.isFinite) && a[2] >= 0 && a[2] < 6 && Number.isInteger(a[2]) ? a : null;
-  return { figs, spots, use, step, draw, sky, lights, rooms, enter, decorate, boardText, emit, read, wreathArt, DOORAT, NAME, todays, paradeAt, done };
+  return { air: () => air, figs, spots, use, step, draw, sky, lights, rooms, enter, decorate, boardText, emit, read, wreathArt, DOORAT, NAME, todays, paradeAt, done };
 })();
