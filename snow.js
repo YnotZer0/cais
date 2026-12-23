@@ -1,6 +1,14 @@
 // The big snowman: roll him, dress him, then take his hand. The way out of Fayre Lane. Needs art.js. One global: SNOW.
 const SNOW = (() => {
-  const SITE = { x: 770, y: 450 }, NEED = { body: 1300, head: 750 };
+  const SITE = { x: 848, y: 446 };
+  // each snowball follows a marked trail to the ring, and grows as it goes
+  const PATHS = [[[360, 372], [800, 372], [848, 446]], [[1100, 372], [896, 372], [848, 446]]];
+  const LEN = PATHS.map(p => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0));
+  const NEED = { body: LEN[0], head: LEN[1] };
+  function onPath(k, d) {
+    const p = PATHS[k];
+    for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay); if (d <= l || i === p.length - 1) { const u = Math.min(d, l) / l; return { x: ax + (bx - ax) * u, y: ay + (by - ay) * u, ux: (bx - ax) / l, uy: (by - ay) / l }; } d -= l; }
+  }
   // bit 0 body, 1 head, 2 nose, 3 scarf, 4 hat, 5 arms, 6 eyes
   const PARTS = [
     [2, 'Carrot nose', 'Score 60 at darts in the Woolpack, or finish three games.'],
@@ -15,7 +23,8 @@ const SNOW = (() => {
   const rolled = (env, head) => { const s = st(env); return head ? s.mineH + s.theirsH : s.mine + s.theirs; };
   const size = (env, head) => Math.round(head ? 3 + 7 * Math.min(1, rolled(env, 1) / NEED.head) : 4 + 10 * Math.min(1, rolled(env, 0) / NEED.body));
   const snowToday = env => has(env, 0) && env.day > st(env).day;
-  const balls = [{ x: 236, y: 440 }, { x: 1010, y: 436 }]; // body, head
+  const balls = [onPath(0, 0), onPath(1, 0)]; // body, head
+  const place = env => [0, 1].forEach(k => Object.assign(balls[k], onPath(k, Math.min(LEN[k], rolled(env, k)))));
   const loose = env => !has(env, 0) ? 0 : !has(env, 1) && snowToday(env) ? 1 : -1;
   const complete = env => st(env).bits === ALL;
 
@@ -38,20 +47,31 @@ const SNOW = (() => {
     if (ch) env.save();
   }
 
-  /* ---------- walking into a ball rolls it ---------- */
+  /* ---------- walking into a ball rolls it along its trail ---------- */
   let last = null, lastPub = 0;
-  function step(dt, me, env) {
-    merge(env);
-    const k = loose(env), s = st(env), from = last; last = { x: me.x, y: me.y };
-    if (k < 0 || !from) return;
-    const mx = me.x - from.x, my = me.y - from.y, moved = Math.hypot(mx, my); if (moved < .05 || moved > 20) return;
-    const b = balls[k], r = size(env, k), dx = b.x - me.x, dy = b.y - me.y, d = Math.hypot(dx, dy);
-    if (d > r + 11 || dx * mx + dy * my < 0) return;
-    const ux = mx / moved, uy = my / moved;
-    b.x = Math.max(24, Math.min(1120, me.x + ux * (r + 9))); b.y = Math.max(386, Math.min(464, me.y + uy * (r + 7)));
-    if (k) s.mineH += moved; else s.mine += moved;
+  function roll(env, k, amount) {
+    const s = st(env); if (k) s.mineH += amount; else s.mine += amount;
+    place(env);
     if (performance.now() - lastPub > 600) { lastPub = performance.now(); env.save(); env.pub(); }
-    if (rolled(env, k) >= NEED[k ? 'head' : 'body'] && Math.hypot(b.x - SITE.x, (b.y - SITE.y) * 1.3) < 34) earn(env, k);
+    if (rolled(env, k) >= LEN[k]) earn(env, k);
+  }
+  function step(dt, me, env) {
+    merge(env); place(env);
+    const k = loose(env), from = last; last = { x: me.x, y: me.y };
+    if (k < 0) return;
+    if (rolled(env, k) >= LEN[k]) return earn(env, k);
+    if (!from) return;
+    const mx = me.x - from.x, my = me.y - from.y, moved = Math.hypot(mx, my); if (moved < .05 || moved > 20) return;
+    const b = balls[k], d = Math.hypot(b.x - me.x, b.y - me.y);
+    if (d > size(env, k) + 18 || mx * b.ux + my * b.uy <= 0) return;
+    roll(env, k, moved);
+  }
+  // the button gives a shove, and puts you behind the ball ready for the next one
+  function shove(env, k) {
+    roll(env, k, 48);
+    if (loose(env) !== k) return;
+    const r = size(env, k), p = onPath(k, Math.min(LEN[k], rolled(env, k))), me = env.me;
+    me.x = p.x - p.ux * (r + 8); me.y = p.y - p.uy * (r + 4); me.path = null; last = { x: me.x, y: me.y };
   }
 
   /* ---------- art ---------- */
@@ -70,31 +90,56 @@ const SNOW = (() => {
     if (has_(2)) for (let i = 0; i < 9; i++) R(g, x + i, hy - 10 + (i > 4), 1, i < 5 ? 3 : 2, '#f0913a');
     if (has_(4)) { R(g, x - 9, hy - 22, 19, 3, '#fff6df'); R(g, x - 7, hy - 28, 15, 6, '#3a5f9c'); R(g, x - 4, hy - 31, 9, 3, '#3a5f9c'); ball(g, x, hy - 30, 3); }
   }
+  function trail(g, k, from, t, hidden) {
+    for (let d = from + 18, n = 0; d < LEN[k] - 14; d += 13, n++) {
+      const p = onPath(k, d); if (byTree(p) !== hidden) continue;
+      const lit = (t / 160 - n | 0) % 6 === 0, c = lit ? '#e0762f' : '#3a5f9c';
+      for (let i = 0; i < 4; i++) { const bx = p.x - p.ux * i, by = p.y - p.uy * i; R(g, bx - p.uy * i | 0, by + p.ux * i | 0, 2, 2, c); R(g, bx + p.uy * i | 0, by - p.ux * i | 0, 2, 2, c); }
+    }
+  }
+  const byTree = p => p.x > 668 && p.x < 756 && p.y < 420;
+  const label = (g, str, x, y) => { const w = str.length * 4 + 5; R(g, x - w / 2 | 0, y, w, 9, '#132a5e'); text(g, str, (x - w / 2 | 0) + 3, y + 2, '#ffffff'); };
+  function loosePile(g, bits) {
+    const x = SITE.x + 24, y = SITE.y + 6;
+    if (!(bits & 2)) {
+      if (bits >> 2 & 1) for (let i = 0; i < 9; i++) R(g, x + i, y - (i > 4), 1, i < 5 ? 3 : 2, '#f0913a');
+      if (bits >> 3 & 1) for (let i = 0; i < 14; i++) R(g, x + 12 + i, y - 1, 1, 4, i % 4 < 2 ? '#c0272d' : '#fff6df');
+      if (bits >> 4 & 1) { R(g, x, y + 8, 15, 3, '#fff6df'); R(g, x + 2, y + 3, 11, 5, '#3a5f9c'); }
+      if (bits >> 6 & 1) { R(g, x + 18, y + 6, 3, 3, '#1c1420'); R(g, x + 23, y + 7, 3, 3, '#1c1420'); }
+    }
+    if (bits >> 5 & 1 && !(bits & 1)) for (let i = 0; i < 16; i++) { R(g, x + 28 + i, y + 2 - (i >> 2), 1, 2, '#6b4532'); R(g, x + 28 + i, y + 7 + (i >> 3), 1, 2, '#6b4532'); }
+  }
   function draw(add, g, t, env) {
-    const s = st(env), k = loose(env);
-    add(SITE.y - 1, () => { g.fillStyle = '#8fa3cc88'; g.fillRect(SITE.x - 17, SITE.y - 3, 34, 4); if (!(s.bits & 1)) { for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; R(g, SITE.x + Math.cos(a) * 17 | 0, SITE.y - 2 + Math.sin(a) * 6 | 0, 2, 1, '#5f7fb0'); } R(g, SITE.x + 20, SITE.y - 22, 2, 22, '#6b4532'); R(g, SITE.x + 14, SITE.y - 27, 15, 9, '#fff6df'); R(g, SITE.x + 17, SITE.y - 24, 9, 1, '#6b4532'); R(g, SITE.x + 17, SITE.y - 21, 7, 1, '#6b4532'); } });
-    add(SITE.y, () => figureOf(g, SITE.x, SITE.y, s.bits, t, complete(env)));
-    if (s.bits & 1) return void (k === 1 && add(balls[1].y, () => ball(g, balls[1].x | 0, balls[1].y, size(env, 1), rolled(env, 1) / 6)));
-    add(balls[0].y, () => ball(g, balls[0].x | 0, balls[0].y, size(env, 0), rolled(env, 0) / 8));
+    const s = st(env), k = loose(env), worn = s.bits & 2 ? s.bits : s.bits & 1 ? s.bits & (1 | 32) : 0;
+    place(env);
+    // painted on the ground, so everyone walks over it
+    add(0, () => {
+      if (k >= 0) trail(g, k, rolled(env, k), t, false);
+      if (!complete(env)) for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283; R(g, SITE.x + Math.cos(a) * 21 | 0, SITE.y - 2 + Math.sin(a) * 8 | 0, 2, 2, (t / 300 | 0) % 2 ? '#e0762f' : '#3a5f9c'); }
+    });
+    if (k >= 0) add(424.5, () => trail(g, k, rolled(env, k), t, true));
+    add(SITE.y, () => { figureOf(g, SITE.x, SITE.y, worn, t, complete(env)); loosePile(g, s.bits); });
+    if (!(s.bits & 1)) add(SITE.y + 1, () => label(g, 'SNOWMAN', SITE.x, SITE.y + 9));
+    if (k >= 0) add(byTree(balls[k]) ? 424.6 : balls[k].y, () => { const b = balls[k], r = size(env, k), bob = Math.round(Math.sin(t / 240) * 2); ball(g, b.x | 0, b.y | 0, r, rolled(env, k) / 8); label(g, 'ROLL ME', b.x, (b.y | 0) - r * 2 - 18 + bob); for (let i = 0; i < 4; i++) R(g, (b.x | 0) - 3 + i, (b.y | 0) - r * 2 - 8 + bob + i, 7 - i * 2, 1, '#132a5e'); });
   }
   function spots(env) {
     const s = [], k = loose(env);
-    if (k >= 0) s.push({ id: 'ball', x: balls[k].x, y: balls[k].y + 2, l: k ? 'Roll the snowman’s head' : 'Roll the snowball', far: 24 });
+    if (k >= 0) s.push({ id: 'ball', x: balls[k].x, y: balls[k].y + 2, l: k ? 'Push the snowman’s head' : 'Push the snowball', far: 30, pr: -2 });
     s.push({ id: 'snowman', x: SITE.x, y: SITE.y + 8, l: complete(env) ? 'Take his hand' : 'Look at the snowman', far: 24 });
     return s;
   }
   function use(id, env) {
     const k = loose(env);
-    if (id === 'ball' && k >= 0) { const full = rolled(env, k) >= NEED[k ? 'head' : 'body']; return env.toast(full ? 'Big enough. Push it to the snowman’s spot, by the little sign.' : 'Walk into it and keep going. It grows as it rolls.'); }
+    if (id === 'ball' && k >= 0) return shove(env, k);
     if (complete(env)) return env.say('The snowman', 'He doesn’t say anything. He holds out his hand, and looks up.', [['Take it', () => env.fly()], ['Not yet']]);
     const missing = PARTS.filter(p => !has(env, p[0])).length;
-    env.say('You', !has(env, 0) ? 'Just a ring in the snow and a sign. It wants a very big snowball.' : !has(env, 1) ? (snowToday(env) ? 'There’s fresh snow today. Time to roll his head.' : 'A body, no head. There should be fresh snow tomorrow.') : `Nearly somebody. ${missing} thing${missing > 1 ? 's' : ''} still to find.`);
+    env.say('You', !has(env, 0) ? 'Just a ring in the snow. The dashes lead back to a snowball on the lane.' : !has(env, 1) ? (snowToday(env) ? 'Fresh snow today. His head is waiting at the far end of the dashes.' : 'A body, no head. There should be fresh snow tomorrow.') : `Nearly somebody. ${missing} thing${missing > 1 ? 's' : ''} still to find.`);
   }
   function board(env) {
     const k = st(env), li = (ok, name, hint) => `<li>${ok ? `<b>Done:</b> ${name}` : `<b>${name}.</b> ${hint}`}</li>`;
     if (complete(env)) return '<h3>The big snowman</h3><p>He’s ready. Go and take his hand.</p>';
     const pc = (h) => Math.min(100, Math.floor(rolled(env, h) / NEED[h ? 'head' : 'body'] * 100));
-    return `<h3>Build the big snowman</h3><p>Finish him and he’ll take you somewhere new. What either of you finds counts.</p><ul style="padding-left:20px">${li(has(env, 0), 'Body', `Roll the snowball on the green to the ring. ${pc(0)}% big enough.`)}${li(has(env, 1), 'Head', !has(env, 0) ? 'After the body.' : snowToday(env) ? `Fresh snow today. Roll it over. ${pc(1)}% big enough.` : 'Needs tomorrow’s fresh snow.')}${PARTS.map(p => li(has(env, p[0]), p[1], p[2])).join('')}</ul>`;
+    return `<h3>Build the big snowman</h3><p>Finish him and he’ll take you somewhere new. What either of you finds counts.</p><ul style="padding-left:20px">${li(has(env, 0), 'Body', `On the lane, left of the big tree. Push it along the dashes to the ring. ${pc(0)}% there.`)}${li(has(env, 1), 'Head', !has(env, 0) ? 'After the body.' : snowToday(env) ? `Fresh snow today. It’s at the far right of the lane. ${pc(1)}% there.` : 'Needs tomorrow’s fresh snow.')}${PARTS.map(p => li(has(env, p[0]), p[1], p[2])).join('')}</ul>`;
   }
 
   /* ---------- the flight ---------- */
@@ -157,7 +202,7 @@ const SNOW = (() => {
     parts: env => { const s = st(env); s.bits |= 0b1111100; env.save(); env.pub(); },
     day: env => { st(env).day = env.day - 1; env.save(); env.pub(); },
     finish: env => { const s = st(env); s.bits = ALL; s.day = env.day - 1; env.save(); env.pub(); },
-    clear: env => { env.state.snow = null; balls[0].x = 236; balls[0].y = 440; balls[1].x = 1010; balls[1].y = 436; env.save(); env.pub(); }
+    clear: env => { env.state.snow = null; env.save(); env.pub(); }
   };
   return { SITE, step, draw, spots, use, board, earn, game, twig, emit, flight, test, balls, loose, state: st };
 })();

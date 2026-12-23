@@ -100,7 +100,7 @@ const VILLAGE = (() => {
   /* ---------- squirrels, holly, the wreath table ---------- */
   const SQ = (up) => spr(up ? ['.rr......', 'rrrr..r..', 'rrrr.rrr.', '.rrr.rer.', '..rrrrrr.', '..rrrrcr.', '...rrccr.', '...r..r..'] : ['..rr.....', '.rrrr....', 'rrrr..rr.', 'rr...rrer', 'rr.rrrrr.', '.rrrrrcr.', '..rrrrr..', '..r...r..'], { r: '#b4552a', c: '#f0d2a8', e: '#1c1420' });
   const SQUIRREL = [SQ(0), SQ(1)];
-  const TREES = [[28, 420], [164, 452], [846, 456], [960, 388], [1124, 440], [1096, 352]];
+  const TREES = [[28, 420], [164, 452], [938, 462], [960, 388], [1124, 440], [1096, 352]];
   const sq = TREES.slice(1, 5).map(([x, y], i) => ({ x: x + 20, y: y + 6, tx: x, ty: y + 6, h: 0, f: 1, m: 'walk', wait: 500 + i * 700, home: i + 1 }));
   let nut = null;
   function squirrels(dt, me, env) {
@@ -125,7 +125,7 @@ const VILLAGE = (() => {
   const holly = seed => mk(34, 30, g => { for (let i = 0; i < 70; i++) { const a = hs(seed, i) * 6.28, r = Math.sqrt(hs(seed + 1, i)), x = 17 + Math.cos(a) * r * 13 | 0, y = 17 + Math.sin(a) * r * 10 | 0, c = y < 14 ? '#2f8a52' : y < 20 ? '#1f6b42' : '#154d33'; R(g, x - 2, y, 6, 2, c); R(g, x, y - 1, 2, 4, c); R(g, x - 1, y, 2, 1, '#7fc48a'); } for (let i = 0; i < 16; i++) { const x = 7 + hs(seed + 2, i) * 20 | 0, y = 10 + hs(seed + 3, i) * 14 | 0; R(g, x, y, 2, 2, '#e3262f'); R(g, x, y, 1, 1, '#ffb3a8'); } for (let x = 8; x < 27; x++) if (hs(seed + 4, x) > .45) R(g, x, 7 + Math.abs(x - 17) / 3 | 0, 1, 2, '#f6f9fe'); });
   const HOLLY = [[118, 396], [236, 460], [516, 458], [786, 398], [1000, 462], [1062, 456]].map(([x, y], i) => ({ x, y, img: holly(i * 7 + 3) }));
   const TABLE = mk(40, 28, g => { R(g, 2, 9, 36, 5, '#c98f58'); R(g, 4, 14, 3, 13, '#6b4532'); R(g, 33, 14, 3, 13, '#6b4532'); R(g, 7, 4, 11, 5, '#1f6b42'); R(g, 10, 5, 2, 2, '#e3262f'); R(g, 23, 5, 9, 4, '#d23a2e'); R(g, 26, 3, 3, 3, '#ffd36a'); });
-  const TAB = { x: 882, y: 420 };
+  const TAB = { x: 920, y: 414 };
   const RIB = [['#d23a2e', 'Red ribbon'], ['#ffd36a', 'Gold ribbon'], ['#3a5f9c', 'Blue ribbon'], ['#a85c9c', 'Plum ribbon']];
   const WR = {};
   const wreathArt = w => WR[w.join()] ||= mk(24, 26, g => { const [rib, n, extra] = w; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, x = 11 + Math.cos(a) * 8 | 0, y = 11 + Math.sin(a) * 8 | 0; R(g, x - 1, y - 1, 4, 3, i % 3 ? '#1f6b42' : '#2f8a52'); } for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .5; R(g, 11 + Math.cos(a) * 8 | 0, 11 + Math.sin(a) * 8 | 0, 2, 2, extra ? ['#f4f6fb', '#ffd36a'][i % 2] : '#e3262f'); } R(g, 7, 18, 10, 3, RIB[rib][0]); R(g, 8, 21, 3, 5, RIB[rib][0]); R(g, 13, 21, 3, 5, RIB[rib][0]); });

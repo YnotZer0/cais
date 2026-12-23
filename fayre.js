@@ -67,7 +67,7 @@ const FAYRE = (() => {
     const xm = xmas(); th.push(at(xm.c, TREE.x, TREE.y, { em: xm.e, solid: 1, bld: 1 })); glow(TREE.x, 376, 92);
     [[64, 184], [250, 236], [492, 214], [712, 196], [910, 210]].forEach(([x, w]) => { const q = bunting(w, 14); th.push({ img: q.c, em: q.em, x, y: BL + .5, up: 112, air: 1, bld: 1 }); });
     const snowTree = i => tree(i * 9 + 2, ['#ffffff', '#e4edf8', '#8fa88a', '#4f6b58'], 18, 22, 14);
-    [[28, 420], [164, 452], [846, 456], [960, 388], [1124, 440], [1096, 352]].forEach(([x, y], i) => add(snowTree(i), x, y, { solid: 1 }));
+    [[28, 420], [164, 452], [938, 462], [960, 388], [1124, 440], [1096, 352]].forEach(([x, y], i) => add(snowTree(i), x, y, { solid: 1 }));
     const be = bench('#a87848', '#3a4040'); [[370, 466], [676, 466]].forEach(([x, y]) => add(be, x, y, { thin: 1 }));
     add(mk(30, 40, g => { const ball = (cx, cy, r) => { for (let y = -r; y <= r; y++) { const q = Math.sqrt(r * r - y * y) | 0; R(g, cx - q, cy + y, q * 2, 1, y > r * .5 ? '#cfd8e8' : '#ffffff'); } }; ball(15, 29, 10); ball(15, 14, 7); R(g, 8, 6, 14, 2, '#2a2430'); R(g, 11, 1, 8, 6, '#2a2430'); R(g, 9, 19, 12, 3, '#c0392b'); R(g, 12, 12, 2, 2, '#2a2430'); R(g, 17, 12, 2, 2, '#2a2430'); R(g, 15, 15, 5, 2, '#f0913a'); R(g, 15, 27, 2, 2, '#2a2430'); R(g, 15, 32, 2, 2, '#2a2430'); }), 524, 462, { solid: 1 });
     // the goose pen, at the far end of the green
