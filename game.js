@@ -584,19 +584,33 @@ function job1(i) {
 }
 /* the magic starfish: catch it and the boat is finished */
 const STAR_ = mk(17, 17, q => { for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { const dx = x - 7, dy = y - 7.5, a = Math.atan2(dy, dx) + Math.PI / 2, k = Math.abs((((a / (Math.PI * 2 / 5)) % 1) + 1) % 1 - .5) * 2; if (Math.hypot(dx, dy) < 2.8 + 4.9 * k * k) R(q, x + 1, y + 1, 1, 1, dy < -1 ? '#ffb13b' : '#ff8a2c'); } R(q, 6, 7, 2, 2, '#33203a'); R(q, 10, 7, 2, 2, '#33203a'); R(q, 7, 10, 4, 1, '#33203a'); });
-const star = { x: BX + 150, y: 429, tx: BX + 150, ty: 429, wait: 0, shy: 0 };
+const star = { x: BX + 150, y: 429, tx: BX + 150, ty: 429, wait: 0, shy: 0, run: 0, hop: 0, fx: 0 };
 const starOn = () => id === 'out' && S.boat.st < 6 && performance.now() > star.shy;
-function stepStar(dt) {
-  if (!starOn() || busy || me.sup || $('ti').hidden === false) return;
-  const d = Math.hypot(me.x - star.x, (me.y - star.y) * 1.2);
-  if (d < 20) return caught();
-  if (d < 46) return; // it holds still while you creep up
-  const dx = star.tx - star.x, dy = star.ty - star.y, l = Math.hypot(dx, dy);
-  if (l > 1) { const v = Math.min(l, .45 * dt / 16.7); star.x += dx / l * v; star.y += dy / l * v; }
-  else if ((star.wait -= dt) < 0) { star.wait = 1400 + Math.random() * 1600; for (let i = 0; i < 8; i++) { const x = BX - 50 + Math.random() * 220, y = 426 + Math.random() * 6; if (free(x, y) && free((x + star.x) / 2, (y + star.y) / 2)) { star.tx = x; star.ty = y; break; } } }
+const CHASE = 9500, tired = () => star.run >= CHASE;
+// somewhere on the quay well away from you
+function leap() {
+  let best = null, bd = -1;
+  for (let i = 0; i < 14; i++) { const x = BX - 56 + Math.random() * 236, y = 426 + Math.random() * 5, d = Math.abs(x - me.x); if (free(x, y) && d > bd) { bd = d; best = [x, y]; if (d > 90 && Math.random() < .5) break; } }
+  if (!best) return; star.fx = star.x; [star.tx, star.ty] = best; star.hop = 1; tone_();
 }
+const tone_ = () => { if (S.snd && A) try { tone(700, A.currentTime + .01, .18, .06, 'sine', 1300); } catch {} };
+function stepStar(dt) {
+  if (!starOn() || busy || me.sup || !$('ti').hidden) return;
+  const d = Math.hypot(me.x - star.x, (me.y - star.y) * 1.2);
+  if (d < 130 && me.mv) star.run += dt; else if (d > 200) star.run = Math.max(0, star.run - dt / 2);
+  if (star.hop) { // in the air: it can't be caught mid-leap
+    star.hop += dt; const k = Math.min(1, (star.hop - 1) / 520); star.x = star.fx + (star.tx - star.fx) * k; star.y += (star.ty - star.y) * k; if (k === 1) star.hop = 0; return;
+  }
+  if (tired()) { if (d < 20) caught(); return; } // puffed out: it sits and waits
+  if (d < 34) return leap();
+  const dx = star.tx - star.x, dy = star.ty - star.y, l = Math.hypot(dx, dy);
+  if (l > 1) { const v = Math.min(l, .5 * dt / 16.7); star.x += dx / l * v; star.y += dy / l * v; }
+  else if ((star.wait -= dt) < 0) { star.wait = 700 + Math.random() * 900; for (let i = 0; i < 8; i++) { const x = BX - 50 + Math.random() * 220, y = 426 + Math.random() * 5; if (free(x, y)) { star.tx = x; star.ty = y; break; } } }
+}
+const grab = () => { if (tired()) caught(); else if (!star.hop) leap(); };
+const starSays = () => tired() ? ['It’s worn out!', 'Grab it to finish the boat'] : star.run > 500 ? ['Keep after it!', star.run > CHASE * .6 ? 'It’s getting puffed' : 'It can’t jump for ever'] : ['Magic starfish', 'Chase it to finish the boat'];
 function caught() {
-  star.shy = performance.now() + 45000; chime([0, 2, 4, 5]); me.path = null;
+  star.shy = performance.now() + 45000; star.run = 0; star.hop = 0; chime([0, 2, 4, 5]); me.path = null;
   say('A magic starfish!', `You caught it. Its magic can finish the whole boat right now${friendsHere().length || peers.length ? ', for everyone' : ''}. You would skip the rest of the jobs and deliveries.`, [['Finish the boat', starName], ['Let it go', () => toast('It wriggles off. It may come back.')]], 1);
 }
 function starName() {
@@ -604,11 +618,11 @@ function starName() {
   $('mb').querySelectorAll('[data-n]').forEach(e => e.onclick = () => { if (S.boat.st < 6) S.boat = { ...S.boat, st: 6, bits: 0, day: 0, name: +e.dataset.n }; save(); pub(1); close(); horn(); chime([0, 2, 4, 5]); log('A magic starfish finished the boat'); say('Américo', `${BOATN[S.boat.name]}! Finished, in one go. I’m not asking. She’s ready to take you to Fayre Lane.`); });
 }
 const boatSpots = () => {
-  const b = S.boat, o = [...(starOn() ? [{ x: star.x, y: star.y, l: 'Catch the magic starfish', f: caught, far: 24 }] : []), { x: BX + 56, y: BY + 14, l: b.st >= 6 ? 'Sail to Fayre Lane' : 'Work on the boat', f: slip, p: 'The slip', far: 40 }];
+  const b = S.boat, o = [...(starOn() ? [{ x: star.x, y: star.y, l: 'Catch the magic starfish', f: grab, far: 24 }] : []), { x: BX + 56, y: BY + 14, l: b.st >= 6 ? 'Sail to Fayre Lane' : 'Work on the boat', f: slip, p: 'The slip', far: 40 }];
   if (b.st < 6 && !waiting()) STAGES[b.st].t.forEach((t, i) => { if (t[1] === 'spot' && !has1(i)) o.push({ x: t[2], y: t[3], l: t[4], f: () => done1(i, b.st === 1 ? 'Timber! Carried like a professional.' : '“Mind you don’t get fish on it,” says Rosa.'), pr: 2, far: 30 }); });
   return o;
 };
-function sail() { say('Américo', `${BOATN[S.boat.name] || 'She'} is ready. Fayre Lane is down the coast and round a corner that isn’t on any map.`, [['Cast off', () => { horn(); go('fayre'); log('Sailed to Fayre Lane'); toast('Snow. Lanterns. Somebody’s goose.'); }], ['Not yet'], ...(window.joinFamily ? [] : [['Testing: put the boat back', () => { S.boat = BOAT0(); S.boatSeen = ''; star.shy = 0; star.x = star.tx = BX + 170; star.y = star.ty = 429; save(); pub(1); toast('Back on the slip. Look for the starfish.'); }]])]); }
+function sail() { say('Américo', `${BOATN[S.boat.name] || 'She'} is ready. Fayre Lane is down the coast and round a corner that isn’t on any map.`, [['Cast off', () => { horn(); go('fayre'); log('Sailed to Fayre Lane'); toast('Snow. Lanterns. Somebody’s goose.'); }], ['Not yet'], ...(window.joinFamily ? [] : [['Testing: put the boat back', () => { S.boat = BOAT0(); S.boatSeen = ''; star.shy = 0; star.run = 0; star.hop = 0; star.x = star.tx = BX + 170; star.y = star.ty = 429; save(); pub(1); toast('Back on the slip. Look for the starfish.'); }]])]); }
 
 /* ---------- Fayre Lane, the first place the boat goes ---------- */
 let FY = null, fyGlow = null; const fy = () => FY || (FY = FAYRE.world()), afar = () => id === 'fayre' || id.startsWith('f_');
@@ -742,7 +756,7 @@ function draw(t, dt) {
     FLAMS.forEach((f, i) => { const z = peers.find(p => p.cl), sit = calm?.k === 'flam' ? [me.x, t - calm.t] : z && [z.x, z.cl * 1000], tg = sit && sit[1] > 1500 ? f.h + (sit[0] - f.h) * clamp((sit[1] - 1500) / 14000, 0, .8) : f.h; f.x += clamp(tg - f.x, -.12, .12); add(f.y, () => { g.save(); g.translate(Math.round(f.x), f.y - 14 + ((t / 900 + i | 0) % 3 ? 0 : 1)); if (f.f) { g.scale(-1, 1); g.translate(-13, 0); } g.drawImage(FLAM, 0, 0); g.restore(); }); });
     if (calm?.k === 'flam' && t - calm.t > 17000 && !calm.ok) { calm.ok = 1; log('Sat with flamingos'); toast('Close enough to hear them muttering. Stay as long as you like.'); }
     npc.forEach(q => { if (busyJob(q.n)) return; if (q.way && !lead() && (!busy || peers.length)) { const p = q.way[q.i], dx = p[0] - q.x, dy = p[1] - q.y, d = Math.hypot(dx, dy), v = q.v * dt / 16.7; if (d < 3) q.i = (q.i + 1) % q.way.length; else if (Math.hypot(me.x - q.x, me.y - q.y) > 24 || q.bike) { q.x += dx / d * v; q.y += dy / d * v; q.m = 1; } else q.m = 0; q.d = dx < 0 ? 'l' : 'r'; } add(q.y, () => { if (q.bike) return cast(g, BIKE, q.x - 20, q.y, s), rider(g, figs[q.n], q.x, q.y, q.d, t, 1); if (!q.cut) cast(g, figs[q.n].d[0], q.x - 10, q.y, s); person(g, figs[q.n], q.x, q.y, q.d, q.m && (!busy || peers.length), t, q.cut); }); });
-    if (starOn()) add(star.y, () => { const x = Math.round(star.x), y = Math.round(star.y - 16 + Math.sin(t / 260) * 1.5); g.globalAlpha = .55 + .3 * Math.sin(t / 300); g.drawImage(glowS('#fff0a0'), x - 18, y - 10, 36, 36); g.globalAlpha = 1; g.drawImage(STAR_, x - 8, y); for (let i = 0; i < 4; i++) if ((t / 220 + i * 1.7 | 0) % 3 === 0) R(g, x - 12 + hs(i, 4) * 24 | 0, y - 4 + hs(i, 5) * 20 | 0, 2, 2, '#ffffff'); });
+    if (starOn()) add(star.y, () => { const x = Math.round(star.x), y = Math.round(star.y - 16 + Math.sin(t / 260) * (tired() ? .4 : 1.5) - (star.hop ? Math.sin(Math.min(1, (star.hop - 1) / 520) * Math.PI) * 34 : 0)); g.globalAlpha = .55 + .3 * Math.sin(t / 300); g.drawImage(glowS('#fff0a0'), x - 18, y - 10, 36, 36); g.globalAlpha = 1; g.drawImage(STAR_, x - 8, y); for (let i = 0; i < 4; i++) if ((t / 220 + i * 1.7 | 0) % 3 === 0) R(g, x - 12 + hs(i, 4) * 24 | 0, y - 4 + hs(i, 5) * 20 | 0, 2, 2, '#ffffff'); });
     if (S.boat.st < 6) add(BY, () => g.drawImage(boatArtB(), BX, BY - 92)); else { const a = boatArtB(), y = shore(BX + 56) + 46, bb = Math.sin(t / 800) * 1.6 | 0; add(y, () => g.drawImage(a, 0, 0, 112, 78, BX, y - 74 + bb, 112, 78)); }
     if (boatNews()) add(339, () => { const y = 290 + (still ? 0 : Math.sin(t / 250) * 2 | 0); R(g, 721, y - 1, 13, 15, '#33203a'); R(g, 722, y, 11, 13, '#ffc53a'); R(g, 726, y + 2, 3, 6, '#33203a'); R(g, 726, y + 10, 3, 2, '#33203a'); });
     const a = gull(); add(a.y, () => { cast(g, GULL, a.x - 6, a.y, s); g.drawImage(S.gas !== dayN() && trick() === 3 ? GULLHAT : GULL, a.x - 7, a.y - (trick() === 3 && S.gas !== dayN() ? 15 : 11) + ((t / 600 | 0) % 4 ? 0 : 1)); if (S.gas !== dayN()) { const b = Math.sin(t / 300) * 1.5 | 0; R(g, a.x - 1, a.y - 26 + b, 3, 6, '#ff6b4a'); R(g, a.x - 1, a.y - 18 + b, 3, 2, '#ff6b4a'); } });
@@ -770,7 +784,8 @@ function draw(t, dt) {
   X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; if (!r && s.rain) { X.strokeStyle = '#dcecff88'; X.lineWidth = RT; X.beginPath(); for (let i = 0; i < 90; i++) { const x = (hs(i, 91) * 1.2 * C.width - t * .12) % C.width, y = (hs(i, 92) * C.height + t * (.9 + hs(i, 93) * .4) * RT) % C.height, q = x < 0 ? x + C.width : x; X.moveTo(q, y); X.lineTo(q - 3 * RT, y + 15 * RT); } X.stroke(); }
   // names and speech
   X.textAlign = 'center'; const fs = 14 * RT; const tag = (x, y, s1, s2) => { const [p, q0] = at(x, y); X.font = `700 ${fs}px Gabarito,sans-serif`; let W1 = X.measureText(s1).width; if (s2) { X.font = `400 ${fs * .85}px Gabarito,sans-serif`; W1 = Math.max(W1, X.measureText(s2).width); } const h = s2 ? fs * 2.7 : fs * 1.6, q = Math.max(h + 60 * RT, q0), bx = clamp(p, W1 / 2 + 14 * RT, C.width - W1 / 2 - 14 * RT); X.fillStyle = s2 ? '#fff' : '#132a5ecc'; X.beginPath(); X.roundRect(bx - W1 / 2 - 9 * RT, q - h, W1 + 18 * RT, h, 9 * RT); X.fill(); X.fillStyle = s2 ? '#132a5e' : '#fff'; X.font = `700 ${fs}px Gabarito,sans-serif`; X.fillText(s1, bx, q - h + fs * 1.15); if (s2) { X.font = `400 ${fs * .85}px Gabarito,sans-serif`; X.fillText(s2, bx, q - h + fs * 2.2); } };
-  if (starOn() && Math.abs(me.x - star.x) < 170) tag(star.x, star.y - 20, 'Magic starfish', 'Catch it to finish the boat');
+  if (starOn()) { const [sx, sy] = at(star.x, star.y - 8 - (star.hop ? Math.sin(Math.min(1, (star.hop - 1) / 520) * Math.PI) * 34 : 0)), r = 20 * P; X.globalCompositeOperation = 'lighter'; X.globalAlpha = .4 + .15 * Math.sin(t / 300); X.drawImage(glowS('#ffd36a'), sx - r, sy - r, r * 2, r * 2); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; }
+    if (starOn() && Math.abs(me.x - star.x) < 170) tag(star.x, star.y - 54, ...starSays());
     friendsHere().forEach(p => { const q = ghost[p.i]; if (!q) return; const x = p.j === 'cafe' ? 872 : p.v ? FERRY.x + (p.i === fboss ? 46 : -52) : q.x, y = (p.j === 'cafe' ? 408 : p.v ? 502 : q.y) - (p.b ? 52 : 42); if (p.e && !p.eT) { p.eT = 1; if (q.e !== p.e[1]) { q.e = p.e[1]; q.et = Math.abs(Date.now() - p.e[1]) < 3e4 || q.old ? t : -1e9; } } q.old = 1; t - (q.et ?? -1e9) < 3600 && p.e ? tag(x, y, ...PHR[p.e[0]]) : tag(x, y, p.n); }); if (me.say && t - me.say[1] < 3200) tag(me.x, me.y - 42, ...PHR[me.say[0]]);
 }
 const wade = (x, y) => onPier(x, y) ? 0 : clamp((y - shore(x)) * .55, 0, 17) | 0;
@@ -794,6 +809,6 @@ function face() { const c = $('me'); c.width = 20; c.height = 38; const g = G(c)
 $('sf').onclick = () => { S.nm = (S.nm + 1 + (Math.random() * 14 | 0)) % NAMES.length; save(); face(); };
 $('go').onclick = () => { sound(); $('ti').hidden = true; $('hud').hidden = false; busy = false; $('hint').hidden = !!S.met; me.x = doorX(S.lot); me.y = 326; moved = 0; cam = null; id = 'out'; save(); pub(1); people(); if (!S.met) { S.met = 1; save(); say('Américo', hello() + '! The house with your name over the door is yours, and the key’s in it. Tap where you want to walk, or hold and steer. And mind the gull in the harbour. Lovely manners. Don’t lend him anything.', [['Obrigado, thanks'], ['Obrigada, thanks']]); } };
 face(); size(); me.x = 330; me.y = 340; NET.onPeers(onPeers); $('fam').textContent = window.joinFamily ? S.code ? 'Your family link is on. Only people who have it can meet you here.' : 'You’re playing on your own. You can make a private family link once you’re in.' : 'Invited friends show up here live.'; if (window.joinFamily) { if (S.code) NET.family(S.code); } else NET.claude(); save();
-window.cais = { carol: () => VILLAGE.air(), free: (x, y) => free(x, y), where: () => id, boat: () => S.boat, news: boatNews, size: () => lastP.length, play: () => play && play.i, air: () => onAir && [onAir.i, onAir.s], houses: () => houses().map(q => [q.n, q.l]), lots: LOTX, ferry: FERRY, has: () => !!has(), rem: () => rem?.n, lead: () => !lead(), pos: () => herd(), bell: () => done.size, finds: () => finds().map(f => f.id), gull: () => gull(), vis: () => ({ hid: dog.hid || 0, ab: dog.ab || 0, nap: dog.nap || 0 }), dog: () => dog, toy: () => toy, esp, cats, kits, sl: () => sl, route: (x, y) => route(x, y), S: () => S, me: () => me, spots, use, go, peers: () => peers, state: () => pState, fish: () => fishS, npc, busy: () => busy, lab, trip: () => trip, sun, sky: () => sky };
+window.cais = { star: () => ({ x: star.x, y: star.y, run: star.run }), carol: () => VILLAGE.air(), free: (x, y) => free(x, y), where: () => id, boat: () => S.boat, news: boatNews, size: () => lastP.length, play: () => play && play.i, air: () => onAir && [onAir.i, onAir.s], houses: () => houses().map(q => [q.n, q.l]), lots: LOTX, ferry: FERRY, has: () => !!has(), rem: () => rem?.n, lead: () => !lead(), pos: () => herd(), bell: () => done.size, finds: () => finds().map(f => f.id), gull: () => gull(), vis: () => ({ hid: dog.hid || 0, ab: dog.ab || 0, nap: dog.nap || 0 }), dog: () => dog, toy: () => toy, esp, cats, kits, sl: () => sl, route: (x, y) => route(x, y), S: () => S, me: () => me, spots, use, go, peers: () => peers, state: () => pState, fish: () => fishS, npc, busy: () => busy, lab, trip: () => trip, sun, sky: () => sky };
 requestAnimationFrame(frame);
 }
