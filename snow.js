@@ -187,13 +187,14 @@ const SNOW = (() => {
     }
     const bar = document.createElement('div'); bar.id = 'flybar'; bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:24px;z-index:7;display:flex;flex-direction:column;gap:8px;align-items:center';
     const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:700 17px Gabarito,sans-serif;border:0;border-radius:14px;padding:14px 22px;background:#fff;color:#132a5e'; b.onclick = fn; bar.append(b); return b; };
-    const end = () => { c.remove(); bar.remove(); done(); };
+    const end = toCity => { c.remove(); bar.remove(); done(toCity); };
     function arrive() {
       const s = st(env); s.flown = 1; env.save(); env.log('Flew with the snowman to Static Row');
-      bar.innerHTML = '<p style="margin:0;color:#fff;background:#0e0a22cc;padding:10px 14px;border-radius:14px;font:700 16px Gabarito,sans-serif;text-align:center">Static Row is opening soon. You can see it from the roof.</p>';
-      btn('Fly home to the fayre', end).focus({ preventScroll: true });
+      bar.innerHTML = '<p style="margin:0;color:#fff;background:#0e0a22cc;padding:10px 14px;border-radius:14px;font:700 16px Gabarito,sans-serif;text-align:center">Static Row. Half the power is out, and they could use some help.</p>';
+      btn('Step into Static Row', () => end(true)).focus({ preventScroll: true });
+      btn('Fly home to the fayre', () => end(false));
     }
-    document.body.append(bar); btn('Skip the flight', () => { bar.innerHTML = ''; c.remove(); bar.remove(); const s = st(env); s.flown = 1; env.save(); done(); });
+    document.body.append(bar); btn('Skip the flight', () => { const s = st(env); s.flown = 1; env.save(); end(true); });
     requestAnimationFrame(frame);
   }
 
