@@ -10,7 +10,7 @@ let S = { pid: uid(10), nm: Math.random() * NAMES.length | 0, look: [Math.random
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 if (S.sand) { S.sands.push([1120, 430, S.sand]); S.sand = ''; }
 if (!S.since) S.since = Date.now();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }, log = t => { if (S.log.at(-1) !== t) S.log.push(t); S.log = S.log.slice(-12); };
+let wiped = false; const save = () => { if (wiped) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }, log = t => { if (S.log.at(-1) !== t) S.log.push(t); S.log = S.log.slice(-12); };
 const LOOK = {}, dress = l => LOOK[l] || (LOOK[l] = figure({ s: SK[l[0]], h: HR[l[1]], lh: +l[2] ? 1 : 0, t: TP[l[3]], p: l[3] === 6 ? '#d9c9a8' : '#3d4f70', b: '#6b3f2a', hat: HT[l[4]], hc: '#ff6b4a', stripe: l[3] === 5 ? '#2f6fc0' : null }));
 const myLook = () => dress(S.look), name = () => NAMES[S.nm];
 
@@ -622,7 +622,19 @@ const boatSpots = () => {
   if (b.st < 6 && !waiting()) STAGES[b.st].t.forEach((t, i) => { if (t[1] === 'spot' && !has1(i)) o.push({ x: t[2], y: t[3], l: t[4], f: () => done1(i, b.st === 1 ? 'Timber! Carried like a professional.' : '“Mind you don’t get fish on it,” says Rosa.'), pr: 2, far: 30 }); });
   return o;
 };
-function sail() { say('Américo', `${BOATN[S.boat.name] || 'She'} is ready. Fayre Lane is down the coast and round a corner that isn’t on any map.`, [['Cast off', () => { horn(); go('fayre'); log('Sailed to Fayre Lane'); toast('Snow. Lanterns. Somebody’s goose.'); }], ['Not yet'], ...(window.joinFamily ? [] : [['Testing: put the boat back', () => { S.boat = BOAT0(); S.boatSeen = ''; star.shy = 0; star.run = 0; star.hop = 0; star.x = star.tx = BX + 170; star.y = star.ty = 429; save(); pub(1); toast('Back on the slip. Look for the starfish.'); }]])]); }
+function boatBack() {
+  say('Américo', 'Haul her out and start again? The boat goes back to the very beginning, with all her jobs to do. Everything else stays as it is.', [['Yes, start again', () => { S.boat = BOAT0(); S.boatSeen = ''; star.shy = 0; star.run = 0; star.hop = 0; star.x = star.tx = BX + 170; star.y = star.ty = 429; save(); pub(1); toast('Back on the slip. Look for the starfish.'); }], ['Keep her afloat']]);
+}
+/* dev mode: always on in the private preview, and only with ?dev on the public address */
+if (!window.joinFamily || new URLSearchParams(location.search).has('dev')) {
+  const b = document.createElement('button'); b.id = 'devb'; b.textContent = 'dev'; b.setAttribute('aria-label', 'Dev mode'); $('mbtn').after(b); b.onclick = () => devMenu();
+}
+function devMenu() {
+  modal('<h2>Dev mode</h2><p>For testing. These change saved progress on this device.</p><div class="btns"><button id="dboat">Put the boat back</button><button class="b" id="dall">Reset everything</button><button class="b" data-x>Close</button></div>');
+  $('dboat').onclick = () => { close(); boatBack(); };
+  $('dall').onclick = () => { modal('<h2>Reset everything?</h2><p>Your house, outfit, pots, photos, boat and all progress on this device will be deleted. This cannot be undone.</p><div class="btns"><button id="dyes">Delete and start again</button><button class="b" data-x>Keep my things</button></div>'); $('dyes').onclick = () => { wiped = true; try { localStorage.removeItem(KEY); } catch {} location.reload(); }; };
+}
+function sail() { say('Américo', `${BOATN[S.boat.name] || 'She'} is ready. Fayre Lane is down the coast and round a corner that isn’t on any map.`, [['Cast off', () => { horn(); go('fayre'); log('Sailed to Fayre Lane'); toast('Snow. Lanterns. Somebody’s goose.'); }], ['Not yet']]); }
 
 /* ---------- Fayre Lane, the first place the boat goes ---------- */
 let FY = null, fyGlow = null; const fy = () => FY || (FY = FAYRE.world()), afar = () => id === 'fayre' || id.startsWith('f_');
